@@ -1,11 +1,26 @@
+import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { STORY_TIMELINE, COUPLE } from "@/lib/constants";
 import Reveal from "@/components/Reveal";
+import { getStories } from "@/lib/api";
 
 export default function Story() {
+  const [items, setItems] = useState(STORY_TIMELINE);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    getStories()
+      .then((data) => {
+        if (mounted && Array.isArray(data) && data.length > 0) setItems(data);
+      })
+      .catch(() => {})
+      .finally(() => mounted && setLoading(false));
+    return () => { mounted = false; };
+  }, []);
+
   return (
     <div data-testid="story-page" className="relative pt-32 pb-24 px-5 md:px-10">
-      {/* Header */}
       <Reveal className="text-center max-w-3xl mx-auto">
         <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-4">
           Our Journey
@@ -17,28 +32,22 @@ export default function Story() {
           <Heart size={14} className="text-gold/80 fill-gold/80" />
         </div>
         <p className="mt-6 font-serif italic text-lg md:text-xl text-ivory-muted">
-          Five chapters, countless little moments, and one love story still being written.
-        </p>
-        <p className="mt-2 text-xs text-ivory-dim italic">
-          (You can edit each chapter to share your own #PandA story.)
+          {loading ? "Gathering our chapters…" : "Chapters of a love story still being written."}
         </p>
       </Reveal>
 
-      {/* Timeline */}
       <div className="relative max-w-5xl mx-auto mt-20 md:mt-28">
         <div className="timeline-line" />
         <ul className="space-y-16 md:space-y-24">
-          {STORY_TIMELINE.map((item, i) => {
+          {items.map((item, i) => {
             const isLeft = i % 2 === 0;
             return (
               <li
-                key={item.year}
+                key={item.id || item.year + i}
                 data-testid={`timeline-item-${i}`}
                 className="relative md:grid md:grid-cols-2 md:gap-12 items-center"
               >
                 <div className="timeline-dot" />
-
-                {/* Card */}
                 <Reveal
                   delay={120}
                   className={`pl-12 md:pl-0 ${
@@ -57,7 +66,7 @@ export default function Story() {
                         isLeft ? "md:ml-auto md:w-2/3" : "md:w-2/3"
                       }`}
                     />
-                    <p className="mt-4 font-sans text-base text-ivory-muted leading-relaxed">
+                    <p className="mt-4 font-sans text-base text-ivory-muted leading-relaxed whitespace-pre-line">
                       {item.body}
                     </p>
                     <p
@@ -70,7 +79,6 @@ export default function Story() {
                   </div>
                 </Reveal>
 
-                {/* Image side */}
                 <Reveal
                   delay={220}
                   className={`hidden md:block ${
@@ -90,11 +98,7 @@ export default function Story() {
                   </div>
                 </Reveal>
 
-                {/* Mobile image */}
-                <Reveal
-                  delay={220}
-                  className="md:hidden mt-6 pl-12"
-                >
+                <Reveal delay={220} className="md:hidden mt-6 pl-12">
                   <div className="relative overflow-hidden rounded-2xl border border-gold/20 aspect-[16/10]">
                     <img
                       src={item.image}
@@ -110,7 +114,6 @@ export default function Story() {
         </ul>
       </div>
 
-      {/* Closing */}
       <Reveal className="mt-24 md:mt-28 text-center max-w-2xl mx-auto">
         <div className="ornament-divider w-72 mx-auto mb-8">
           <Heart size={14} className="text-gold/80" />

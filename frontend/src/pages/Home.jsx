@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Calendar, Clock, Sparkles, Heart, ArrowRight, Image } from "lucide-react";
 import { COUPLE, HERO_IMAGE } from "@/lib/constants";
@@ -5,6 +6,8 @@ import Countdown from "@/components/Countdown";
 import ScratchCard from "@/components/ScratchCard";
 import SurpriseButton from "@/components/SurpriseButton";
 import Reveal from "@/components/Reveal";
+import RSVPForm from "@/components/RSVPForm";
+import MessageWall from "@/components/MessageWall";
 
 const details = [
   { icon: Calendar, label: "Date", value: COUPLE.weddingDateLabel },
@@ -14,11 +17,18 @@ const details = [
 ];
 
 export default function Home() {
+  // Smooth scroll if URL has hash
+  useEffect(() => {
+    if (window.location.hash) {
+      const el = document.querySelector(window.location.hash);
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 300);
+    }
+  }, []);
+
   return (
     <div data-testid="home-page" className="relative">
       {/* HERO */}
       <section className="relative min-h-screen flex flex-col items-center justify-center px-5 pt-28 pb-20 text-center overflow-hidden">
-        {/* Hero image overlay */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 opacity-50"
@@ -82,7 +92,6 @@ export default function Home() {
           {COUPLE.weddingDateLabel}
         </p>
 
-        {/* Countdown */}
         <div
           className="mt-12 md:mt-16 w-full animate-fade-up"
           style={{ animationDelay: "440ms" }}
@@ -103,8 +112,38 @@ export default function Home() {
         </div>
       </section>
 
-      {/* DETAILS */}
-      <section className="relative px-5 md:px-10 py-24 md:py-32" data-testid="details-section">
+      {/* SCRATCH + SURPRISE (now ABOVE Save the Date) */}
+      <section className="relative px-5 md:px-10 py-20 md:py-28" data-testid="interactive-section">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <Reveal>
+            <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-3">
+              A little magic
+            </p>
+            <h2 className="font-serif font-light text-4xl md:text-5xl text-ivory leading-tight">
+              Scratch to <span className="italic gold-text">reveal</span> a moment of
+              <span className="italic gold-text"> #PandA</span>
+            </h2>
+            <p className="mt-5 font-sans text-base md:text-lg text-ivory-muted leading-relaxed max-w-md">
+              A small ritual before the big day. Run your finger across the burgundy
+              veil and uncover the date, the time, and the hashtag that started it all.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <SurpriseButton />
+              <span className="text-xs text-ivory-dim italic">
+                ✦ A welcome from us, just for you
+              </span>
+            </div>
+          </Reveal>
+
+          <Reveal delay={150}>
+            <ScratchCard />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* DETAILS / SAVE THE DATE */}
+      <section id="details" className="relative px-5 md:px-10 py-24 md:py-32" data-testid="details-section">
         <Reveal className="text-center mb-14">
           <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-3">
             The Celebration
@@ -154,56 +193,44 @@ export default function Home() {
         </Reveal>
       </section>
 
-      {/* SCRATCH + SURPRISE */}
-      <section className="relative px-5 md:px-10 py-20 md:py-28" data-testid="interactive-section">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      {/* RSVP */}
+      <section id="rsvp" className="relative px-5 md:px-10 py-20 md:py-24" data-testid="rsvp-section">
+        <Reveal className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-3">
+            Kindly respond
+          </p>
+          <h2 className="font-serif font-light text-4xl md:text-6xl text-ivory">
+            <span className="italic gold-text">RSVP</span>
+          </h2>
+          <p className="mt-5 font-serif italic text-lg text-ivory-muted">
+            Your presence turns a day into a memory. Let us know you’re coming ❤️
+          </p>
+        </Reveal>
+        <div className="max-w-3xl mx-auto">
           <Reveal>
-            <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-3">
-              A little magic
-            </p>
-            <h2 className="font-serif font-light text-4xl md:text-5xl text-ivory leading-tight">
-              Scratch to <span className="italic gold-text">reveal</span> a moment of
-              <span className="italic gold-text"> #PandA</span>
-            </h2>
-            <p className="mt-5 font-sans text-base md:text-lg text-ivory-muted leading-relaxed max-w-md">
-              A small ritual before the big day. Run your finger across the burgundy
-              veil and uncover the date, the time, and the hashtag that started it all.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <SurpriseButton />
-              <span className="text-xs text-ivory-dim italic">
-                ✦ A welcome from us, just for you
-              </span>
-            </div>
-          </Reveal>
-
-          <Reveal delay={150}>
-            <ScratchCard />
+            <RSVPForm />
           </Reveal>
         </div>
       </section>
 
-      {/* CTA OUTRO */}
-      <section className="relative px-5 py-24 md:py-32 text-center" data-testid="cta-section">
-        <Reveal>
-          <h2 className="font-serif font-light text-4xl md:text-6xl text-ivory leading-tight">
-            Follow our journey
-            <br />
-            <span className="italic gold-text">#PandA</span>
-          </h2>
-          <p className="mt-5 max-w-xl mx-auto text-ivory-muted">
-            From the very first hello to forever — every chapter, captured.
+      {/* GUEST MESSAGE WALL */}
+      <section id="wishes" className="relative px-5 md:px-10 py-20 md:py-24" data-testid="wishes-section">
+        <Reveal className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-[0.65rem] uppercase tracking-[0.5em] text-gold mb-3">
+            Guest Wishes
           </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link to="/story" className="btn-gold" data-testid="cta-story">
-              Our Story <ArrowRight size={14} />
-            </Link>
-            <Link to="/gallery" className="btn-ghost-gold" data-testid="cta-gallery">
-              Gallery <Image size={14} />
-            </Link>
-          </div>
+          <h2 className="font-serif font-light text-4xl md:text-6xl text-ivory">
+            Leave a note for <span className="italic gold-text">#PandA</span>
+          </h2>
+          <p className="mt-5 font-serif italic text-lg text-ivory-muted">
+            Blessings, memories, little poems — anything your heart wants to say.
+          </p>
         </Reveal>
+        <div className="max-w-6xl mx-auto">
+          <Reveal>
+            <MessageWall />
+          </Reveal>
+        </div>
       </section>
     </div>
   );

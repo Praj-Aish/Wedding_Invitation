@@ -1,20 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { GALLERY } from "@/lib/constants";
 import Reveal from "@/components/Reveal";
 import Lightbox from "@/components/Lightbox";
+import { getGallery } from "@/lib/api";
 
 export default function Gallery() {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [images, setImages] = useState(GALLERY); // fallback string[]
 
-  const openAt = (i) => {
-    setIndex(i);
-    setOpen(true);
-  };
+  useEffect(() => {
+    let mounted = true;
+    getGallery()
+      .then((data) => {
+        if (mounted && Array.isArray(data) && data.length > 0) {
+          setImages(data.map((d) => d.url));
+        }
+      })
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+
+  const openAt = (i) => { setIndex(i); setOpen(true); };
   const close = () => setOpen(false);
-  const prev = () => setIndex((i) => (i - 1 + GALLERY.length) % GALLERY.length);
-  const next = () => setIndex((i) => (i + 1) % GALLERY.length);
+  const prev = () => setIndex((i) => (i - 1 + images.length) % images.length);
+  const next = () => setIndex((i) => (i + 1) % images.length);
 
   return (
     <div data-testid="gallery-page" className="relative pt-32 pb-24 px-5 md:px-10">
@@ -31,18 +42,11 @@ export default function Gallery() {
         <p className="mt-6 font-serif italic text-lg md:text-xl text-ivory-muted">
           Tap any image to step inside the moment.
         </p>
-        <p className="mt-2 text-xs text-ivory-dim italic">
-          (Replace these with your favourite photos any time.)
-        </p>
       </Reveal>
 
       <div className="masonry max-w-7xl mx-auto mt-16">
-        {GALLERY.map((src, i) => (
-          <Reveal
-            key={src + i}
-            delay={(i % 6) * 80}
-            className="item"
-          >
+        {images.map((src, i) => (
+          <Reveal key={src + i} delay={(i % 6) * 80} className="item">
             <button
               type="button"
               onClick={() => openAt(i)}
@@ -80,7 +84,7 @@ export default function Gallery() {
 
       {open && (
         <Lightbox
-          images={GALLERY}
+          images={images}
           index={index}
           onClose={close}
           onPrev={prev}
