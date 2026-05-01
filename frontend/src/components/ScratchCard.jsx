@@ -144,16 +144,24 @@ export default function ScratchCard() {
       ref={wrapRef}
       className="relative w-full max-w-lg mx-auto h-72 md:h-80 rounded-3xl overflow-hidden border border-gold/35 shadow-[0_18px_60px_rgba(0,0,0,0.55)]"
     >
-      {/* Hidden reveal layer */}
+      {/* Hidden reveal layer — content itself is masked until revealed so the
+          date never appears in the DOM before scratch completes */}
       <div className="absolute inset-0 bg-gradient-to-br from-ink-800 via-burgundy-deep to-ink-900 flex flex-col items-center justify-center px-6 text-center">
         <div className="text-[0.6rem] uppercase tracking-[0.4em] text-gold mb-3">
           Save the date
         </div>
-        <div className="font-serif text-4xl md:text-5xl gold-text leading-none">
-          {COUPLE.weddingDateLabel}
+        <div
+          data-testid="scratch-date"
+          className="font-serif text-4xl md:text-5xl gold-text leading-none"
+        >
+          {localRevealed ? COUPLE.weddingDateLabel : "✧ ✧ ✧ ✧ ✧"}
         </div>
         <div className="mt-3 text-ivory-muted text-sm tracking-wide">
-          {COUPLE.muhurta} · {COUPLE.venue}
+          {localRevealed ? (
+            <>{COUPLE.muhurta} · {COUPLE.venue}</>
+          ) : (
+            <span className="italic text-ivory-dim">A surprise awaits…</span>
+          )}
         </div>
         <div className="mt-5 font-serif italic text-2xl hashtag-glow">
           #PandA ❤️
