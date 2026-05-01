@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { COUPLE } from "@/lib/constants";
+import { useReveal } from "@/contexts/RevealContext";
 
 const links = [
   { to: "/", label: "Home" },
@@ -12,6 +13,7 @@ const links = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const { revealed } = useReveal();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -34,9 +36,14 @@ export default function Navbar() {
           <span className="font-serif italic text-xl md:text-2xl gold-text tracking-wide">
             P <span className="text-ivory/70 not-italic mx-0.5">&amp;</span> A
           </span>
-          <span className="hidden md:inline-block text-[0.6rem] uppercase tracking-[0.4em] text-ivory-dim border-l border-gold/30 pl-3 ml-2">
-            {COUPLE.weddingDateLabel}
-          </span>
+          {revealed && (
+            <span
+              data-testid="navbar-date"
+              className="hidden md:inline-block text-[0.6rem] uppercase tracking-[0.4em] text-ivory-dim border-l border-gold/30 pl-3 ml-2 animate-fade-in"
+            >
+              {COUPLE.weddingDateLabel}
+            </span>
+          )}
         </NavLink>
 
         <ul className="hidden md:flex items-center gap-1">

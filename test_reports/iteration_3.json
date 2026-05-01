@@ -1,0 +1,43 @@
+{
+  "summary": "Frontend-only testing of surprise-first reveal flow (RevealContext + ScratchCard). 19/20 functional checks PASS. The reveal flow, sessionStorage persistence, reset, mobile layout, post-reveal sections, navbar/footer date toggling, countdown ticking, /story & /gallery regression, and zero page errors all verified. ONE issue: text '13 May 2026' is still present in the DOM in pre-reveal state (under the scratch canvas) because ScratchCard's hidden reveal layer always renders {COUPLE.weddingDateLabel}. Visually it is covered by the canvas, but it is in the DOM (innerText / accessibility tree / view-source) which violates the strict requirement: 'Text \"13 May 2026\" MUST NOT appear anywhere on the rendered Home page' before reveal.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "ScratchCard.jsx",
+        "issue": "Pre-reveal: '13 May 2026' is still rendered in the DOM inside the hidden reveal layer (line ~153). Although the canvas visually covers it, body innerText / accessibility tree exposes it, breaking the surprise-first contract that the date string must NOT appear before reveal. Suggest: render only a placeholder (e.g. '?? ??? ????' or blurred mask) until localRevealed/globalRevealed is true, and swap to {COUPLE.weddingDateLabel} only after reveal.",
+        "selector": "[data-testid=\"scratch-card\"]",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_3.json"
+  ],
+  "action_items": [
+    "ScratchCard: do not render literal '13 May 2026' in DOM before reveal; mask it (e.g. '\u2728 \u2728 \u2728') and replace with COUPLE.weddingDateLabel only when localRevealed is true. This will satisfy the 'date must not appear anywhere' requirement at the DOM/innerText level."
+  ],
+  "critical_code_review_comments": [
+    "RevealContext correctly gates UI sections in Home/Navbar/Footer; sessionStorage persistence works.",
+    "ScratchCard.checkProgress is only invoked on mouseup/touchend (end()), so partial scratches without releasing won't auto-trigger reveal. Acceptable since the Reveal button is provided. Optional improvement: also call checkProgress() throttled inside move().",
+    "Minor: ScratchCard hidden reveal text leaks into DOM (see action item).",
+    "All required data-testids are present. No console/page errors observed across all phases.",
+    "RevealProvider wraps BrowserRouter correctly in App.js."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "n/a (not tested per request)",
+    "frontend": "95% (19/20 checks pass)"
+  },
+  "test_credentials": "/app/memory/test_credentials.md not consulted — admin regression deferred per scope (frontend reveal flow only).",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Reveal flow fully verified end-to-end (pre-reveal hide, click reveal, persistence, reset, mobile, regression). Only outstanding item is the DOM-level leak of '13 May 2026' inside the ScratchCard hidden layer. After fix, retest by: (1) sessionStorage.clear() + reload home -> assert page.locator('body').inner_text() does NOT contain '13 May 2026'; (2) click [data-testid=scratch-reveal-button] -> assert it now appears.",
+  "rca of the issue": "ScratchCard.jsx unconditionally renders <div>{COUPLE.weddingDateLabel}</div> inside the absolute-positioned 'hidden reveal layer'. Even though the <canvas> on top visually obscures it, React still emits the literal '13 May 2026' string into the DOM, so any innerText/screen-reader/view-source inspection reveals it before scratching. Reproduction: open https://panda-wedding.preview.emergentagent.com, sessionStorage.clear(), reload, run document.body.innerText.includes('13 May 2026') -> true. Mitigation: gate the date text behind {localRevealed && ...} or use a masked placeholder string until reveal."
+}

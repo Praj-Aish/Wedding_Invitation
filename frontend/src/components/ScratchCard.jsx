@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { COUPLE } from "@/lib/constants";
+import { useReveal } from "@/contexts/RevealContext";
 
 export default function ScratchCard() {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
-  const [revealed, setRevealed] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [localRevealed, setLocalRevealed] = useState(false);
   const drawingRef = useRef(false);
   const lastRef = useRef({ x: 0, y: 0 });
+  const { revealed: globalRevealed, reveal } = useReveal();
+
+  // If already revealed globally (sessionStorage), skip canvas
+  useEffect(() => {
+    if (globalRevealed) setLocalRevealed(true);
+  }, [globalRevealed]);
 
   useEffect(() => {
+    if (localRevealed) return;
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
 
-    const setSize = () => {
+    const paint = () => {
       const rect = wrap.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
@@ -23,9 +30,9 @@ export default function ScratchCard() {
       canvas.style.width = `${rect.width}px`;
       canvas.style.height = `${rect.height}px`;
       const ctx = canvas.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
 
-      // Cover layer — burgundy with gold pattern
       const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
       grad.addColorStop(0, "#3D0A17");
       grad.addColorStop(0.5, "#5C1123");
@@ -33,39 +40,36 @@ export default function ScratchCard() {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, rect.width, rect.height);
 
-      // Subtle gold flecks
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = `rgba(212,175,55,${0.08 + Math.random() * 0.18})`;
+      for (let i = 0; i < 110; i++) {
+        ctx.fillStyle = `rgba(212,175,55,${0.08 + Math.random() * 0.2})`;
         ctx.beginPath();
         ctx.arc(
           Math.random() * rect.width,
           Math.random() * rect.height,
-          Math.random() * 1.6,
+          Math.random() * 1.8,
           0,
           Math.PI * 2
         );
         ctx.fill();
       }
 
-      // Text
       ctx.fillStyle = "#F3E5AB";
-      ctx.font = "italic 600 28px 'Cormorant Garamond', serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("Scratch to Reveal ✨", rect.width / 2, rect.height / 2 - 10);
+      ctx.font = "italic 600 30px 'Cormorant Garamond', serif";
+      ctx.fillText("Scratch to Reveal ✨", rect.width / 2, rect.height / 2 - 14);
       ctx.font = "400 11px 'Outfit', sans-serif";
-      ctx.fillStyle = "rgba(253, 251, 247, 0.7)";
-      ctx.fillText(
-        "DRAG TO UNCOVER #PandA",
-        rect.width / 2,
-        rect.height / 2 + 18
-      );
+      ctx.fillStyle = "rgba(253, 251, 247, 0.75)";
+      ctx.fillText("DRAG TO UNCOVER THE DATE", rect.width / 2, rect.height / 2 + 16);
+      ctx.font = "italic 500 13px 'Cormorant Garamond', serif";
+      ctx.fillStyle = "rgba(212, 175, 55, 0.85)";
+      ctx.fillText("#PandA", rect.width / 2, rect.height / 2 + 40);
     };
 
-    setSize();
-    window.addEventListener("resize", setSize);
-    return () => window.removeEventListener("resize", setSize);
-  }, []);
+    paint();
+    window.addEventListener("resize", paint);
+    return () => window.removeEventListener("resize", paint);
+  }, [localRevealed]);
 
   const getPos = (e) => {
     const canvas = canvasRef.current;
@@ -78,7 +82,7 @@ export default function ScratchCard() {
     const ctx = canvasRef.current.getContext("2d");
     ctx.globalCompositeOperation = "destination-out";
     ctx.beginPath();
-    ctx.lineWidth = 38;
+    ctx.lineWidth = 42;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.moveTo(lastRef.current.x, lastRef.current.y);
@@ -89,12 +93,11 @@ export default function ScratchCard() {
 
   const checkProgress = () => {
     const canvas = canvasRef.current;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const dpr = window.devicePixelRatio || 1;
     const w = canvas.width;
     const h = canvas.height;
-    // Sample
-    const step = Math.max(1, Math.floor((w * h) / 5000 / dpr));
+    const step = Math.max(1, Math.floor((w * h) / 6000));
     const data = ctx.getImageData(0, 0, w, h).data;
     let cleared = 0;
     let total = 0;
@@ -103,8 +106,10 @@ export default function ScratchCard() {
       if (data[i] < 32) cleared += 1;
     }
     const pct = (cleared / total) * 100;
-    setProgress(pct);
-    if (pct > 55 && !revealed) setRevealed(true);
+    if (pct > 50 && !localRevealed) {
+      setLocalRevealed(true);
+      reveal();
+    }
   };
 
   const start = (e) => {
@@ -125,17 +130,19 @@ export default function ScratchCard() {
 
   const revealAll = () => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    setRevealed(true);
-    setProgress(100);
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    setLocalRevealed(true);
+    reveal();
   };
 
   return (
     <div
       data-testid="scratch-card"
       ref={wrapRef}
-      className="relative w-full max-w-md mx-auto h-72 md:h-80 rounded-3xl overflow-hidden border border-gold/35 shadow-[0_18px_60px_rgba(0,0,0,0.55)]"
+      className="relative w-full max-w-lg mx-auto h-72 md:h-80 rounded-3xl overflow-hidden border border-gold/35 shadow-[0_18px_60px_rgba(0,0,0,0.55)]"
     >
       {/* Hidden reveal layer */}
       <div className="absolute inset-0 bg-gradient-to-br from-ink-800 via-burgundy-deep to-ink-900 flex flex-col items-center justify-center px-6 text-center">
@@ -153,22 +160,22 @@ export default function ScratchCard() {
         </div>
       </div>
 
-      <canvas
-        ref={canvasRef}
-        data-testid="scratch-canvas"
-        onMouseDown={start}
-        onMouseMove={move}
-        onMouseUp={end}
-        onMouseLeave={end}
-        onTouchStart={start}
-        onTouchMove={move}
-        onTouchEnd={end}
-        className={`absolute inset-0 cursor-crosshair touch-none transition-opacity duration-700 ${
-          revealed ? "opacity-0 pointer-events-none" : "opacity-100"
-        }`}
-      />
+      {!localRevealed && (
+        <canvas
+          ref={canvasRef}
+          data-testid="scratch-canvas"
+          onMouseDown={start}
+          onMouseMove={move}
+          onMouseUp={end}
+          onMouseLeave={end}
+          onTouchStart={start}
+          onTouchMove={move}
+          onTouchEnd={end}
+          className="absolute inset-0 cursor-crosshair touch-none"
+        />
+      )}
 
-      {!revealed && (
+      {!localRevealed && (
         <button
           type="button"
           onClick={revealAll}

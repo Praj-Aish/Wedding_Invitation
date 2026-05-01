@@ -1,7 +1,9 @@
 import { COUPLE } from "@/lib/constants";
 import { Heart } from "lucide-react";
+import { useReveal } from "@/contexts/RevealContext";
 
 export default function Footer() {
+  const { revealed } = useReveal();
   return (
     <footer
       data-testid="footer"
@@ -22,7 +24,11 @@ export default function Footer() {
           #PandA
         </p>
         <p className="mt-6 text-[0.7rem] uppercase tracking-[0.4em] text-ivory-dim">
-          {COUPLE.weddingDateLabel} · {COUPLE.venue}
+          {revealed ? (
+            <span data-testid="footer-date">{COUPLE.weddingDateLabel} · {COUPLE.venue}</span>
+          ) : (
+            <span className="italic tracking-widest text-gold/70">#PandA · A surprise awaits</span>
+          )}
         </p>
         <p className="mt-2 text-xs text-ivory-dim/70">
           A love story, written together. ✨
