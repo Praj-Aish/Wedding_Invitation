@@ -2,13 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { COUPLE } from "@/lib/constants";
 import { useReveal } from "@/contexts/RevealContext";
+import ParticleBurst from "@/components/ParticleBurst";
+import { playShimmerChime } from "@/lib/chime";
+
+const BURST_THRESHOLD = 45; // %
+const REVEAL_THRESHOLD = 55; // %
 
 export default function ScratchCard() {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const [localRevealed, setLocalRevealed] = useState(false);
+  const [burst, setBurst] = useState(false);
+  const [glow, setGlow] = useState(false);
+
   const drawingRef = useRef(false);
   const lastRef = useRef({ x: 0, y: 0 });
+  const burstFiredRef = useRef(false);
+  const lastProgressAtRef = useRef(0);
+
   const { revealed: globalRevealed, reveal } = useReveal();
 
   // If already revealed globally (sessionStorage), skip canvas
@@ -91,9 +102,9 @@ export default function ScratchCard() {
     lastRef.current = { x, y };
   };
 
-  const checkProgress = () => {
+  const computeProgress = () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return 0;
     const ctx = canvas.getContext("2d");
     const w = canvas.width;
     const h = canvas.height;
@@ -105,8 +116,28 @@ export default function ScratchCard() {
       total += 1;
       if (data[i] < 32) cleared += 1;
     }
-    const pct = (cleared / total) * 100;
-    if (pct > 50 && !localRevealed) {
+    return (cleared / total) * 100;
+  };
+
+  const triggerBurst = () => {
+    if (burstFiredRef.current) return;
+    burstFiredRef.current = true;
+    setBurst(true);
+    setGlow(true);
+    playShimmerChime();
+    // Clean up burst DOM after animation
+    setTimeout(() => setBurst(false), 2400);
+    setTimeout(() => setGlow(false), 2000);
+  };
+
+  const evaluate = ({ live = false } = {}) => {
+    const pct = computeProgress();
+    if (pct >= BURST_THRESHOLD && !burstFiredRef.current) {
+      triggerBurst();
+    }
+    // Only finalize reveal on release (end) or button — not during drag —
+    // so the user sees the burst unfold before the veil drops.
+    if (!live && pct >= REVEAL_THRESHOLD && !localRevealed) {
       setLocalRevealed(true);
       reveal();
     }
@@ -121,31 +152,42 @@ export default function ScratchCard() {
     e.preventDefault();
     const { x, y } = getPos(e);
     scratchAt(x, y);
+    // Throttle live progress checks
+    const now = performance.now();
+    if (now - lastProgressAtRef.current > 160) {
+      lastProgressAtRef.current = now;
+      evaluate({ live: true });
+    }
   };
   const end = () => {
     if (!drawingRef.current) return;
     drawingRef.current = false;
-    checkProgress();
+    evaluate({ live: false });
   };
 
   const revealAll = () => {
+    triggerBurst();
     const canvas = canvasRef.current;
     if (canvas) {
       const ctx = canvas.getContext("2d");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
-    setLocalRevealed(true);
-    reveal();
+    // Slight delay so the burst is visible before the veil fully lifts
+    setTimeout(() => {
+      setLocalRevealed(true);
+      reveal();
+    }, 650);
   };
 
   return (
     <div
       data-testid="scratch-card"
       ref={wrapRef}
-      className="relative w-full max-w-lg mx-auto h-72 md:h-80 rounded-3xl overflow-hidden border border-gold/35 shadow-[0_18px_60px_rgba(0,0,0,0.55)]"
+      className={`relative w-full max-w-lg mx-auto h-72 md:h-80 rounded-3xl overflow-hidden border border-gold/35 shadow-[0_18px_60px_rgba(0,0,0,0.55)] transition-shadow duration-700 ${
+        glow ? "scratch-card-burst" : ""
+      }`}
     >
-      {/* Hidden reveal layer — content itself is masked until revealed so the
-          date never appears in the DOM before scratch completes */}
+      {/* Hidden reveal layer — content masked until revealed */}
       <div className="absolute inset-0 bg-gradient-to-br from-ink-800 via-burgundy-deep to-ink-900 flex flex-col items-center justify-center px-6 text-center">
         <div className="text-[0.6rem] uppercase tracking-[0.4em] text-gold mb-3">
           Save the date
@@ -183,12 +225,15 @@ export default function ScratchCard() {
         />
       )}
 
+      {/* Gold-dust sparkle burst — one-shot per mount */}
+      <ParticleBurst active={burst} />
+
       {!localRevealed && (
         <button
           type="button"
           onClick={revealAll}
           data-testid="scratch-reveal-button"
-          className="absolute bottom-3 right-3 z-10 text-[0.6rem] uppercase tracking-[0.32em] px-3 py-1.5 rounded-full border border-gold/50 text-gold bg-ink-900/60 hover:bg-burgundy/40"
+          className="absolute bottom-3 right-3 z-40 text-[0.6rem] uppercase tracking-[0.32em] px-3 py-1.5 rounded-full border border-gold/50 text-gold bg-ink-900/60 hover:bg-burgundy/40"
         >
           <Sparkles size={11} className="inline mr-1 -mt-0.5" /> Reveal
         </button>
