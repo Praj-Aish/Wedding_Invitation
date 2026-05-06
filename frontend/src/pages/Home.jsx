@@ -4,7 +4,6 @@ import { MapPin, Calendar, Clock, Sparkles, Heart, ArrowRight, Image } from "luc
 import { COUPLE, HERO_IMAGE } from "@/lib/constants";
 import Countdown from "@/components/Countdown";
 import ScratchCard from "@/components/ScratchCard";
-import SurpriseButton from "@/components/SurpriseButton";
 import Reveal from "@/components/Reveal";
 import RSVPForm from "@/components/RSVPForm";
 import MessageWall from "@/components/MessageWall";
@@ -122,7 +121,6 @@ export default function Home() {
           <ScratchCard />
           {!revealed && (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-              <SurpriseButton />
               <span className="text-xs text-ivory-dim italic">
                 ✦ Uncover the magic before the date appears
               </span>
@@ -158,7 +156,6 @@ export default function Home() {
             </div>
             <Countdown />
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-              <SurpriseButton />
             </div>
           </section>
 

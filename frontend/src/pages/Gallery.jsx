@@ -3,24 +3,24 @@ import { Heart } from "lucide-react";
 import { GALLERY } from "@/lib/constants";
 import Reveal from "@/components/Reveal";
 import Lightbox from "@/components/Lightbox";
-import { getGallery } from "@/lib/api";
+// import { getGallery } from "@/lib/api";
 
 export default function Gallery() {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [images, setImages] = useState(GALLERY); // fallback string[]
 
-  useEffect(() => {
-    let mounted = true;
-    getGallery()
-      .then((data) => {
-        if (mounted && Array.isArray(data) && data.length > 0) {
-          setImages(data.map((d) => d.url));
-        }
-      })
-      .catch(() => {});
-    return () => { mounted = false; };
-  }, []);
+  // useEffect(() => {
+  //   let mounted = true;
+  //   getGallery()
+  //     .then((data) => {
+  //       if (mounted && Array.isArray(data) && data.length > 0) {
+  //         setImages(data.map((d) => d.url));
+  //       }
+  //     })
+  //     .catch(() => {});
+  //   return () => { mounted = false; };
+  // }, []);
 
   const openAt = (i) => { setIndex(i); setOpen(true); };
   const close = () => setOpen(false);
